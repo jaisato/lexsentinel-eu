@@ -74,7 +74,10 @@ def search(conn: Connection, query: str, *, as_of: date, limit: int = 5) -> list
     if limit < 1:
         return []
     lexical = _rank_lexical(conn, query, as_of=as_of, limit=limit)
-    vector = _rank_vector(conn, query, as_of=as_of, limit=limit)
+    if not lexical:
+        return []
+    allowed = set(lexical)
+    vector = [key for key in _rank_vector(conn, query, as_of=as_of, limit=limit) if key in allowed]
     fused = rrf([lexical, vector])[:limit]
     return [_load(conn, key) for key in fused]
 

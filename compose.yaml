@@ -9,6 +9,8 @@ services:
       POSTGRES_USER: lexsentinel
       POSTGRES_PASSWORD: lexsentinel
       POSTGRES_DB: lexsentinel
+    ports:
+      - "127.0.0.1:54329:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U lexsentinel -d lexsentinel"]
       interval: 2s

@@ -41,6 +41,7 @@ def test_ingest_is_idempotent_and_hides_the_repealed_wording(conn, database_url,
     historical = search(conn, "ámbito de aplicación", as_of=date(2019, 1, 1))
     assert historical[0].version_id == "BOE-A-2018-16673"
     assert "Ministerio Fiscal" not in historical[0].text
+    assert search(conn, "Ministerio Fiscal", as_of=date(2019, 1, 1)) == []
     assert search(conn, "Ministerio Fiscal", as_of=date(2026, 11, 20), limit=0) == []
 
     with pytest.raises(KeyError):

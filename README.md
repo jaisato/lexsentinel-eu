@@ -4,7 +4,7 @@ Plataforma agéntica de inteligencia regulatoria sobre el BOE y EUR-Lex. Respond
 
 Esto es información documental reutilizada de fuentes oficiales. No es un dictamen jurídico.
 
-Estado: fase 0. Hay un modelo de artículo y un parser offline para una norma de cada fuente. Todavía no hay ingesta en vivo, base de datos, agente ni interfaz.
+Estado: fase 1. El parser y la ingesta local guardan cada redacción en Postgres, y la búsqueda devuelve solo la vigente en una fecha. Todavía no hay ingesta periódica, agente ni interfaz.
 
 ## Arranque
 
@@ -39,8 +39,8 @@ Los tests de parsers no llaman a la red. Los de Postgres arrancan `pgvector/pgve
 `lexsentinel ingest` guarda cada redacción en Postgres. `lexsentinel search` devuelve solo la redacción en vigor en `--as-of`, mezclando `tsvector` en español y un embedding por hash de tokens. Ese embedding no es un modelo semántico: distingue términos, no paráfrasis.
 
 ```bash
-docker compose up -d db
-export DATABASE_URL=postgresql://lexsentinel:lexsentinel@localhost:5432/lexsentinel
+docker compose up -d --wait db
+export DATABASE_URL=postgresql://lexsentinel:lexsentinel@127.0.0.1:54329/lexsentinel
 uv run lexsentinel ingest boe tests/fixtures/boe_lopdgdd_articulo_2.xml
 uv run lexsentinel search "Ministerio Fiscal" --as-of 2026-11-20
 ```
@@ -55,4 +55,4 @@ La legislación consolidada del BOE se reutiliza con atribución a la Agencia Es
 
 ## Qué queda fuera de este corte
 
-Ingesta periódica, Postgres, búsqueda híbrida, MCP, LangGraph, evaluación y la web. El orden está en el plan de implementación del proyecto 1.
+Ingesta periódica contra el BOE y EUR-Lex en vivo, MCP, LangGraph, la parada humana, la evaluación con juez y la web. El orden está en el plan de implementación del proyecto 1.
