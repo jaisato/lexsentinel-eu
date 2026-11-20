@@ -32,7 +32,7 @@ docker compose -f compose.prod.yaml run --rm \
   app parse boe /fixtures/boe_lopdgdd_articulo_2.xml
 ```
 
-Los tests de parsers no llaman a la red. Los de Postgres arrancan `pgvector/pgvector:pg16` si `DATABASE_URL` no está definida.
+Los tests de parsers no llaman a la red. Los de Postgres arrancan `pgvector/pgvector:pg16` salvo que `LEXSENTINEL_TEST_DATABASE_URL` apunte a una base de usar y tirar. Dentro de Compose esa variable apunta a `lexsentinel_test`, así que la suite no vacía la base de la ingesta.
 
 ## Ingesta y búsqueda
 
