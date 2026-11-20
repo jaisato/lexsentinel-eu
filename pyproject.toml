@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Article-level regulatory intelligence over the BOE and EUR-Lex."
 requires-python = ">=3.12"
 readme = "README.md"
+dependencies = ["httpx>=0.27", "psycopg[binary]>=3.2"]
 
 [project.scripts]
 lexsentinel = "lexsentinel.cli:cli"
@@ -17,6 +18,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+lexsentinel = ["sql/*.sql"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -1,10 +1,12 @@
-"""Print parsed article records as JSON lines."""
+"""Print, ingest, and search article records."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from datetime import date
 from pathlib import Path
 
 from lexsentinel.domain import ArticleRecord
@@ -15,28 +17,85 @@ from lexsentinel.parse_eurlex import parse_eurlex
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="lexsentinel")
     sub = parser.add_subparsers(dest="command", required=True)
+
     parse = sub.add_parser("parse", help="print article records as JSON lines")
     parse.add_argument("source", choices=("boe", "eurlex"))
     parse.add_argument("path", type=Path)
     parse.add_argument("--celex", default=None)
     parse.add_argument("--eli", default=None)
-    args = parser.parse_args(argv)
 
+    ingest = sub.add_parser("ingest", help="store article records from a local file")
+    ingest.add_argument("source", choices=("boe", "eurlex"))
+    ingest.add_argument("path", type=Path)
+    ingest.add_argument("--celex", default=None)
+    ingest.add_argument("--eli", default=None)
+
+    search = sub.add_parser("search", help="search in-force article records")
+    search.add_argument("query")
+    search.add_argument("--as-of", required=True)
+    search.add_argument("--limit", type=int, default=5)
+
+    args = parser.parse_args(argv)
+    if args.command == "search":
+        return _search(args.query, as_of=_parse_day(args.as_of), limit=args.limit)
     if not args.path.is_file():
         print(f"file not found: {args.path}", file=sys.stderr)
         return 2
     payload = args.path.read_text(encoding="utf-8")
-    if args.source == "boe":
-        records = parse_boe(payload)
-    else:
-        records = parse_eurlex(payload, celex=args.celex, eli=args.eli)
-    for record in records:
-        print(_row(record))
-    return 0
+    records = _records(args.source, payload, celex=args.celex, eli=args.eli)
+    if args.command == "parse":
+        for record in records:
+            print(_row(record))
+        return 0
+    return _ingest(records)
 
 
 def cli(argv: list[str] | None = None) -> None:
     raise SystemExit(main(argv))
+
+
+def _records(source: str, payload: str, *, celex: str | None, eli: str | None) -> list[ArticleRecord]:
+    if source == "boe":
+        return parse_boe(payload)
+    return parse_eurlex(payload, celex=celex, eli=eli)
+
+
+def _parse_day(raw: str) -> date:
+    year, month, day = (int(part) for part in raw.split("-"))
+    return date(year, month, day)
+
+
+def _database_url() -> str | None:
+    return os.environ.get("DATABASE_URL")
+
+
+def _ingest(records: list[ArticleRecord]) -> int:
+    url = _database_url()
+    if not url:
+        print("DATABASE_URL is not set", file=sys.stderr)
+        return 2
+    from lexsentinel.store import connect, ensure_schema, upsert
+
+    with connect(url) as conn:
+        ensure_schema(conn)
+        changed = upsert(conn, records)
+    print(changed)
+    return 0
+
+
+def _search(query: str, *, as_of: date, limit: int) -> int:
+    url = _database_url()
+    if not url:
+        print("DATABASE_URL is not set", file=sys.stderr)
+        return 2
+    from lexsentinel.store import connect, ensure_schema, search
+
+    with connect(url) as conn:
+        ensure_schema(conn)
+        hits = search(conn, query, as_of=as_of, limit=limit)
+    for record in hits:
+        print(_row(record))
+    return 0
 
 
 def _row(record: ArticleRecord) -> str:

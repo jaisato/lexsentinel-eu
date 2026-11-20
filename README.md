@@ -32,7 +32,20 @@ docker compose -f compose.prod.yaml run --rm \
   app parse boe /fixtures/boe_lopdgdd_articulo_2.xml
 ```
 
-Los tests leen `tests/fixtures/` y no llaman a la red.
+Los tests de parsers no llaman a la red. Los de Postgres arrancan `pgvector/pgvector:pg16` si `DATABASE_URL` no está definida.
+
+## Ingesta y búsqueda
+
+`lexsentinel ingest` guarda cada redacción en Postgres. `lexsentinel search` devuelve solo la redacción en vigor en `--as-of`, mezclando `tsvector` en español y un embedding por hash de tokens. Ese embedding no es un modelo semántico: distingue términos, no paráfrasis.
+
+```bash
+docker compose up -d db
+export DATABASE_URL=postgresql://lexsentinel:lexsentinel@localhost:5432/lexsentinel
+uv run lexsentinel ingest boe tests/fixtures/boe_lopdgdd_articulo_2.xml
+uv run lexsentinel search "Ministerio Fiscal" --as-of 2026-11-20
+```
+
+La contraseña del compose es de demostración. En un host real se sustituye `DATABASE_URL`.
 
 ## Fuentes
 

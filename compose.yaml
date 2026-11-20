@@ -3,6 +3,17 @@
 name: lexsentinel-eu
 
 services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: lexsentinel
+      POSTGRES_PASSWORD: lexsentinel
+      POSTGRES_DB: lexsentinel
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lexsentinel -d lexsentinel"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
   app:
     build:
       context: .
@@ -14,5 +25,9 @@ services:
     environment:
       COVERAGE_FILE: /tmp/.coverage
       PYTHONDONTWRITEBYTECODE: "1"
+      DATABASE_URL: postgresql://lexsentinel:lexsentinel@db:5432/lexsentinel
     command: ["pytest", "-p", "no:cacheprovider"]
+    depends_on:
+      db:
+        condition: service_healthy
     init: true
