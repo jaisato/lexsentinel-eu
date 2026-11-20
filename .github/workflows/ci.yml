@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --frozen --extra dev
+      - run: uv run pytest
+
+  prod-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build --target prod -t lexsentinel-eu:prod .
+      - name: Production entrypoint starts
+        run: docker run --rm lexsentinel-eu:prod --help
+      - name: Production image parses a BOE fixture
+        run: docker run --rm -v "$PWD/tests/fixtures:/fixtures:ro" lexsentinel-eu:prod parse boe /fixtures/boe_lopdgdd_articulo_2.xml

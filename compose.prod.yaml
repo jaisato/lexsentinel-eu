@@ -1,0 +1,20 @@
+# Production image: non-root, read-only root, no dev dependencies.
+#   docker compose -f compose.prod.yaml run --rm --build app
+#   docker compose -f compose.prod.yaml run --rm -v "$PWD/tests/fixtures:/fixtures:ro" app parse boe /fixtures/boe_lopdgdd_articulo_2.xml
+name: lexsentinel-eu
+
+services:
+  app:
+    build:
+      context: .
+      target: prod
+    image: lexsentinel-eu:prod
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
