@@ -1,0 +1,14 @@
+# Local native Docker. The dev image runs the coverage gate.
+#   docker compose run --rm --build app
+name: lexsentinel-eu
+
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    image: lexsentinel-eu:dev
+    working_dir: /app
+    volumes:
+      - .:/app
+    init: true
