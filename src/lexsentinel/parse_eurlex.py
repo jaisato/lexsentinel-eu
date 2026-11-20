@@ -1,9 +1,4 @@
-"""Parse a CELLAR XHTML manifestation into article rows.
-
-EUR-Lex content negotiation for a CELEX returns Formex converted to XHTML
-(`eli-subdivision` / `art_N`), not Akoma Ntoso. One manifestation is one
-wording: this parser does not invent a vigencia from HTTP Last-Modified.
-"""
+"""Parse CELLAR XHTML, namespaced or not, into one row per article."""
 
 from __future__ import annotations
 
@@ -22,7 +17,7 @@ def parse_eurlex(payload: str, *, celex: str | None = None, eli: str | None = No
     eli = eli or _meta(root, "eli")
     official_url = f"https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:{celex}"
     records: list[ArticleRecord] = []
-    for division in root.iter("div"):
+    for division in _iter_local(root, "div"):
         classes = set((division.attrib.get("class") or "").split())
         article_id = division.attrib.get("id") or ""
         if "eli-subdivision" not in classes or not article_id.startswith("art_"):
@@ -53,7 +48,7 @@ def parse_eurlex(payload: str, *, celex: str | None = None, eli: str | None = No
 def _article_text(division: ET.Element) -> tuple[str, str]:
     paragraphs: list[str] = []
     label_parts: list[str] = []
-    for paragraph in division.iter("p"):
+    for paragraph in _iter_local(division, "p"):
         kind = paragraph.attrib.get("class") or ""
         if kind not in _BODY_CLASSES:
             continue
@@ -67,9 +62,15 @@ def _article_text(division: ET.Element) -> tuple[str, str]:
 
 
 def _meta(root: ET.Element, name: str) -> str | None:
-    for element in root.iter("meta"):
+    for element in _iter_local(root, "meta"):
         if element.attrib.get("name") == name:
             content = element.attrib.get("content")
             if content:
                 return content.strip()
     return None
+
+
+def _iter_local(root: ET.Element, local: str):
+    for element in root.iter():
+        if element.tag.rsplit("}", 1)[-1] == local:
+            yield element

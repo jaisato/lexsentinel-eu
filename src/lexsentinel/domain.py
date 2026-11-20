@@ -27,8 +27,9 @@ def text_hash(value: str) -> str:
 class ArticleRecord:
     """One immutable wording of one article.
 
-    `valid_to` is the day the next wording starts, exclusive. A row is in
-    force on day D when valid_from <= D and (valid_to is None or D < valid_to).
+    `valid_to` is exclusive. On day D the row is in force when the start is
+    unknown or already reached, and the end is unknown or still ahead.
+    A missing `valid_from` is an unknown start, so it does not close the row.
     """
 
     source: Literal["boe", "eurlex"]

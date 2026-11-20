@@ -1,4 +1,4 @@
-"""Command line for the parsers. The production image uses this entrypoint."""
+"""Print parsed article records as JSON lines."""
 
 from __future__ import annotations
 
@@ -46,7 +46,9 @@ def _row(record: ArticleRecord) -> str:
             "instrument_id": record.instrument_id,
             "article_id": record.article_id,
             "article_label": record.article_label,
+            "eli": record.eli,
             "version_id": record.version_id,
+            "text": record.text,
             "valid_from": record.valid_from.isoformat() if record.valid_from else None,
             "valid_to": record.valid_to.isoformat() if record.valid_to else None,
             "superseded": record.superseded,

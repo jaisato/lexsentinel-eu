@@ -11,4 +11,8 @@ services:
     working_dir: /app
     volumes:
       - .:/app
+    environment:
+      COVERAGE_FILE: /tmp/.coverage
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: ["pytest", "-p", "no:cacheprovider"]
     init: true

@@ -1,13 +1,9 @@
-"""Parse the joined BOE consolidated payload into article versions.
-
-The live API splits metadata and text. The fixture (and the later ingest
-step) joins them into one document before this parser runs. BOE text is the
-agency's own XML (`bloque` / `version`), not Akoma Ntoso.
-"""
+"""Parse a joined BOE consolidated document (`bloque` / `version`)."""
 
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from datetime import date
 
 from lexsentinel.domain import ArticleRecord, normalize_text
@@ -75,29 +71,21 @@ def _versions(
                 official_url=official_url,
             )
         )
-    # BOE lists wordings in chronological order. The next vigencia is the
-    # exclusive end of the previous wording.
+    # An undated wording must not keep an earlier dated wording in force.
+    next_start: dict[int, date] = {}
+    dated = sorted(
+        ((index, record.valid_from) for index, record in enumerate(drafts) if record.valid_from is not None),
+        key=lambda item: (item[1], item[0]),
+    )
+    for (index, _), (_, following) in zip(dated, dated[1:]):
+        next_start[index] = following
     closed: list[ArticleRecord] = []
     for index, record in enumerate(drafts):
-        nxt = drafts[index + 1] if index + 1 < len(drafts) else None
-        if nxt is None or nxt.valid_from is None:
+        following = next_start.get(index)
+        if following is None:
             closed.append(record)
             continue
-        closed.append(
-            ArticleRecord(
-                source=record.source,
-                instrument_id=record.instrument_id,
-                eli=record.eli,
-                version_id=record.version_id,
-                article_id=record.article_id,
-                article_label=record.article_label,
-                valid_from=record.valid_from,
-                valid_to=nxt.valid_from,
-                superseded=True,
-                text=record.text,
-                official_url=record.official_url,
-            )
-        )
+        closed.append(replace(record, valid_to=following, superseded=True))
     return closed
 
 
