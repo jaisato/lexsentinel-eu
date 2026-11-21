@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
+from lexsentinel.domain import ArticleRecord
 from lexsentinel.http import HttpClient
+from lexsentinel.parse_boe import parse_boe
+from lexsentinel.parse_eurlex import parse_eurlex
 
 BOE_BASE = "https://www.boe.es/datosabiertos/api/legislacion-consolidada"
 CELLAR_BASE = "http://publications.europa.eu/resource/celex"
@@ -31,6 +34,14 @@ def join_boe(metadata_xml: str, text_xml: str) -> str:
     data.append(meta)
     data.append(body)
     return ET.tostring(root, encoding="unicode")
+
+
+def records_from_remote(client: HttpClient, source: str, identifier: str) -> list[ArticleRecord]:
+    if source == "boe":
+        return parse_boe(fetch_boe(client, identifier))
+    if source == "eurlex":
+        return parse_eurlex(fetch_eurlex(client, identifier), celex=identifier)
+    raise ValueError(f"unknown source: {source}")
 
 
 def fetch_eurlex(client: HttpClient, celex: str) -> str:

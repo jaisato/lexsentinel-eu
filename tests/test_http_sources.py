@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from lexsentinel.http import HttpClient
-from lexsentinel.sources import fetch_boe, fetch_eurlex, join_boe
+from lexsentinel.sources import fetch_boe, fetch_eurlex, join_boe, records_from_remote
 
 def test_retries_429_then_returns() -> None:
     calls = {"n": 0}
@@ -70,4 +70,11 @@ def test_fetch_boe_and_eurlex_against_a_fake_transport() -> None:
     assert "Hola" in joined
     page = fetch_eurlex(client, "32024R1689")
     assert "art_1" in page
+    boe_rows = records_from_remote(client, "boe", "BOE-A-1")
+    assert boe_rows[0].text == "Hola"
+    rows = records_from_remote(client, "eurlex", "32024R1689")
+    assert rows[0].article_id == "art_1"
+    assert rows[0].instrument_id == "32024R1689"
+    with pytest.raises(ValueError, match="unknown source"):
+        records_from_remote(client, "other", "x")
     client.close()
