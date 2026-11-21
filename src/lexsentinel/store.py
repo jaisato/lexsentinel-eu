@@ -47,9 +47,11 @@ def connect(database_url: str) -> Connection:
 
 
 def ensure_schema(conn: Connection) -> None:
-    script = files("lexsentinel").joinpath("sql/001_articles.sql").read_text(encoding="utf-8")
+    folder = files("lexsentinel").joinpath("sql")
+    scripts = sorted(path for path in folder.iterdir() if path.name.endswith(".sql"))
     with conn.cursor() as cur:
-        cur.execute(script)
+        for path in scripts:
+            cur.execute(path.read_text(encoding="utf-8"))
     conn.commit()
 
 

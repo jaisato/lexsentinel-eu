@@ -36,3 +36,27 @@ services:
       db:
         condition: service_healthy
     init: true
+  api:
+    build:
+      context: .
+      target: prod
+    image: lexsentinel-eu:prod
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      DATABASE_URL: postgresql://lexsentinel:lexsentinel@db:5432/lexsentinel
+      RATE_LIMIT: "30"
+    entrypoint: ["uvicorn"]
+    command: ["lexsentinel.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true

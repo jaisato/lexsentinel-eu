@@ -1,0 +1,3 @@
+# Example fintech policy. High means a human must approve before a ticket.
+high: Ministerio Fiscal
+high: datos personales
