@@ -128,6 +128,24 @@ def test_ticket_tool_refuses_without_approval(ready: str) -> None:
         assert count_tickets(conn) == 0
 
 
+def test_mcp_tools_read_the_store_and_refuse_a_ticket(ready: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", ready)
+    from lexsentinel.mcp_server import (
+        diff_normative_versions_tool,
+        propose_compliance_ticket_tool,
+        search_consolidated_article_tool,
+        trace_celex_transposition_tool,
+    )
+
+    hits = search_consolidated_article_tool("Ministerio Fiscal", "2026-11-20")
+    assert hits[0]["article_id"] == "a2"
+    assert hits[0]["official_url"].startswith("https://")
+    assert len(diff_normative_versions_tool("BOE-A-2018-16673", "a2")) == 2
+    assert any(row["article_id"] == "a2" for row in trace_celex_transposition_tool("32016R0679"))
+    with pytest.raises(PermissionError):
+        propose_compliance_ticket_tool("mcp-no", "BOE-A-2018-16673", "a2", "BOE-A-2021-8806", "no")
+
+
 def test_mcp_exposes_the_four_tools() -> None:
     from lexsentinel.mcp_server import server
 
