@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from lexsentinel.parse_boe import parse_boe
+from lexsentinel.parse_eurlex import parse_eurlex
 from lexsentinel.store import _load, connect, count_articles, ensure_schema, rrf, search, upsert
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -54,6 +55,19 @@ def test_ingest_is_idempotent_and_hides_the_repealed_wording(conn, database_url,
     assert main(["search", "Ministerio Fiscal", "--as-of", "2026-11-20", "--limit", "1"]) == 0
 
 
+def test_cli_fetch_uses_the_remote_loader(conn, database_url, monkeypatch, capsys) -> None:
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    from lexsentinel import cli as cli_module
+    from lexsentinel.cli import main
+
+    fixture = parse_boe((FIXTURES / "boe_lopdgdd_articulo_2.xml").read_text(encoding="utf-8"))
+    monkeypatch.setattr(cli_module, "_remote_records", lambda source, identifier: fixture)
+    assert main(["ingest", "boe", "--id", "BOE-A-2018-16673"]) == 0
+    assert "2" in capsys.readouterr().out
+    assert count_articles(conn) == 2
+    assert main(["ingest", "boe"]) == 2
+
+
 def test_cli_ingest_without_a_database_is_refused(capsys: pytest.CaptureFixture[str], monkeypatch) -> None:
     monkeypatch.delenv("DATABASE_URL", raising=False)
     from lexsentinel.cli import main
@@ -64,8 +78,30 @@ def test_cli_ingest_without_a_database_is_refused(capsys: pytest.CaptureFixture[
     assert "DATABASE_URL" in capsys.readouterr().err
 
 
+def _golden_rows() -> list[dict[str, object]]:
+    return [json.loads(line) for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
 def test_golden_set_has_fifteen_questions() -> None:
-    rows = [json.loads(line) for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = _golden_rows()
     assert len(rows) == 15
     assert len({row["id"] for row in rows}) == 15
-    assert sum(1 for row in rows if row["executable"]) >= 2
+    assert any(row["id"] == "q07" and row["executable"] is False for row in rows)
+
+
+def test_executable_golden_rows_hit_the_fixture_corpus(conn) -> None:
+    upsert(conn, parse_boe((FIXTURES / "boe_lopdgdd_articulo_2.xml").read_text(encoding="utf-8")))
+    upsert(conn, parse_eurlex((FIXTURES / "eurlex_32024R1689_art_1.xhtml").read_text(encoding="utf-8")))
+    checked = 0
+    for row in _golden_rows():
+        if not row["executable"]:
+            continue
+        checked += 1
+        hits = search(conn, str(row["query"]), as_of=date.fromisoformat(str(row["as_of"])))
+        if row.get("expect_empty"):
+            assert hits == []
+            continue
+        assert hits[0].article_id == row["expect_article_id"]
+        if "expect_version_id" in row:
+            assert hits[0].version_id == row["expect_version_id"]
+    assert checked >= 3

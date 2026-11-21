@@ -42,6 +42,7 @@ Los tests de parsers no llaman a la red. Los de Postgres arrancan `pgvector/pgve
 docker compose up -d --wait db
 export DATABASE_URL=postgresql://lexsentinel:lexsentinel@127.0.0.1:54329/lexsentinel
 uv run lexsentinel ingest boe tests/fixtures/boe_lopdgdd_articulo_2.xml
+uv run lexsentinel ingest boe --id BOE-A-2018-16673
 uv run lexsentinel search "Ministerio Fiscal" --as-of 2026-11-20
 ```
 

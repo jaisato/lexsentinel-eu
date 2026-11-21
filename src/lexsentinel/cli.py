@@ -26,7 +26,8 @@ def main(argv: list[str] | None = None) -> int:
 
     ingest = sub.add_parser("ingest", help="store article records from a local file")
     ingest.add_argument("source", choices=("boe", "eurlex"))
-    ingest.add_argument("path", type=Path)
+    ingest.add_argument("path", nargs="?", type=Path)
+    ingest.add_argument("--id", default=None, help="BOE id or CELEX to fetch and store")
     ingest.add_argument("--celex", default=None)
     ingest.add_argument("--eli", default=None)
 
@@ -38,7 +39,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "search":
         return _search(args.query, as_of=_parse_day(args.as_of), limit=args.limit)
-    if not args.path.is_file():
+    if args.command == "ingest" and args.id:
+        return _ingest(_remote_records(args.source, args.id))
+    if args.path is None or not args.path.is_file():
         print(f"file not found: {args.path}", file=sys.stderr)
         return 2
     payload = args.path.read_text(encoding="utf-8")
@@ -67,6 +70,14 @@ def _parse_day(raw: str) -> date:
 
 def _database_url() -> str | None:
     return os.environ.get("DATABASE_URL")
+
+
+def _remote_records(source: str, identifier: str) -> list[ArticleRecord]:
+    from lexsentinel.http import HttpClient
+    from lexsentinel.sources import records_from_remote
+
+    with HttpClient() as client:
+        return records_from_remote(client, source, identifier)
 
 
 def _ingest(records: list[ArticleRecord]) -> int:
