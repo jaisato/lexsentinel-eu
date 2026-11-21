@@ -5,7 +5,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from lexsentinel.actions import count_tickets, diff_normative_versions, trace_celex_transposition
+from lexsentinel.actions import (
+    count_tickets,
+    diff_normative_versions,
+    propose_compliance_ticket,
+    trace_celex_transposition,
+)
 from lexsentinel.graph import ask, open_agent, resume
 from lexsentinel.parse_boe import parse_boe
 from lexsentinel.parse_eurlex import parse_eurlex
@@ -107,6 +112,20 @@ def test_diff_and_celex_trace(ready: str) -> None:
         assert [row["version_id"] for row in versions] == ["BOE-A-2018-16673", "BOE-A-2021-8806"]
         traced = trace_celex_transposition(conn, "32016R0679")
         assert any(row["article_id"] == "a2" for row in traced)
+
+
+def test_ticket_tool_refuses_without_approval(ready: str) -> None:
+    with connect(ready) as conn:
+        with pytest.raises(PermissionError, match="approval"):
+            propose_compliance_ticket(
+                conn,
+                thread_id="no-approval",
+                instrument_id="BOE-A-2018-16673",
+                article_id="a2",
+                version_id="BOE-A-2021-8806",
+                summary="no",
+            )
+        assert count_tickets(conn) == 0
 
 
 def test_mcp_exposes_the_four_tools() -> None:

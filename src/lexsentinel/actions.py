@@ -131,6 +131,10 @@ def propose_compliance_ticket(
     summary: str,
 ) -> int:
     with conn.cursor() as cur:
+        cur.execute("SELECT approved FROM human_approval WHERE thread_id = %s", (thread_id,))
+        approval = cur.fetchone()
+        if approval is None or approval[0] is not True:
+            raise PermissionError("human approval required")
         cur.execute(
             """
             INSERT INTO compliance_ticket (thread_id, instrument_id, article_id, version_id, summary)

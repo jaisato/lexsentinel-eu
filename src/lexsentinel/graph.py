@@ -122,6 +122,8 @@ def compile_agent(checkpointer: PostgresSaver, database_url: str, planner: Plann
         thread_id = str(get_config()["configurable"]["thread_id"])
         with connect(database_url) as conn:
             ensure_schema(conn)
+            if not state.get("needs_human"):
+                record_approval(conn, thread_id, True)
             ticket_id = propose_compliance_ticket(
                 conn,
                 thread_id=thread_id,
