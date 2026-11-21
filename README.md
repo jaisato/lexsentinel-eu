@@ -4,7 +4,7 @@ Plataforma agéntica de inteligencia regulatoria sobre el BOE y EUR-Lex. Respond
 
 Esto es información documental reutilizada de fuentes oficiales. No es un dictamen jurídico.
 
-Estado: fase 1. El parser y la ingesta local guardan cada redacción en Postgres, y la búsqueda devuelve solo la vigente en una fecha. Todavía no hay ingesta periódica, agente ni interfaz.
+Estado: fase 2. La ingesta guarda cada redacción y un grafo comprueba las citas. Si el artículo vigente toca la política de ejemplo, se detiene hasta `POST /resume`. Todavía no hay ingesta periódica, telemetría ni web.
 
 ## Arranque
 
@@ -48,6 +48,18 @@ uv run lexsentinel search "Ministerio Fiscal" --as-of 2026-11-20
 
 La contraseña del compose es de demostración. En un host real se sustituye `DATABASE_URL`.
 
+## Pregunta con parada humana
+
+```bash
+docker compose up -d --wait db api
+uv run lexsentinel ingest boe tests/fixtures/boe_lopdgdd_articulo_2.xml
+curl -s -X POST http://127.0.0.1:8000/ask \
+  -H 'content-type: application/json' \
+  -d '{"question":"Ministerio Fiscal","as_of":"2026-11-20"}'
+```
+
+La respuesta trae `eli` y `official_url`. Si `status` es `interrupted`, el ticket no existe hasta `POST /resume` con `{"thread_id","approved":true}`. El tope es cinco búsquedas: la sexta es un error de trayectoria. `/ask` admite 30 peticiones por minuto y cliente.
+
 ## Fuentes
 
 El detalle de lo que devolvieron las APIs el 20 de noviembre de 2026 está en [docs/sources.md](docs/sources.md).
@@ -56,4 +68,4 @@ La legislación consolidada del BOE se reutiliza con atribución a la Agencia Es
 
 ## Qué queda fuera de este corte
 
-Ingesta periódica contra el BOE y EUR-Lex en vivo, MCP, LangGraph, la parada humana, la evaluación con juez y la web. El orden está en el plan de implementación del proyecto 1.
+Ingesta periódica, telemetría OpenTelemetry, reranker, evaluación con juez y la web. El orden está en el plan de implementación del proyecto 1.

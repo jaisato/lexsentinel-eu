@@ -4,7 +4,15 @@ version = "0.1.0"
 description = "Article-level regulatory intelligence over the BOE and EUR-Lex."
 requires-python = ">=3.12"
 readme = "README.md"
-dependencies = ["httpx>=0.27", "psycopg[binary]>=3.2"]
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "langgraph>=1.0",
+    "langgraph-checkpoint-postgres>=2.0",
+    "mcp>=1.9",
+    "psycopg[binary]>=3.2",
+    "uvicorn>=0.32",
+]
 
 [project.scripts]
 lexsentinel = "lexsentinel.cli:cli"
@@ -20,7 +28,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-lexsentinel = ["sql/*.sql"]
+lexsentinel = ["sql/*.sql", "example-fintech.txt"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
