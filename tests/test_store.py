@@ -84,8 +84,10 @@ def _golden_rows() -> list[dict[str, object]]:
 
 def test_golden_set_has_fifteen_questions() -> None:
     rows = _golden_rows()
-    assert len(rows) == 15
-    assert len({row["id"] for row in rows}) == 15
+    assert len(rows) == 60
+    assert len({row["id"] for row in rows}) == 60
+    families = {row.get("family") for row in rows}
+    assert {"ai_act", "cra", "nis2", "rdl", "deadline", "repealed"} <= families
     assert any(row["id"] == "q07" and row["executable"] is False for row in rows)
 
 

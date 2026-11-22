@@ -4,7 +4,7 @@ Plataforma agéntica de inteligencia regulatoria sobre el BOE y EUR-Lex. Respond
 
 Esto es información documental reutilizada de fuentes oficiales. No es un dictamen jurídico.
 
-Estado: fase 2. La ingesta guarda cada redacción y un grafo comprueba las citas. Si el artículo vigente toca la política de ejemplo, se detiene hasta `POST /resume`. Todavía no hay ingesta periódica, telemetría ni web.
+Estado: fase 3. Hay telemetría sin el texto del prompt, un router local con techo de tokens y la exactitud de citas del golden set ejecutable. Faithfulness, precisión contextual y la kappa del juez no tienen cifra: el workflow `eval-full` no las inventa.
 
 ## Arranque
 
@@ -68,4 +68,17 @@ La legislación consolidada del BOE se reutiliza con atribución a la Agencia Es
 
 ## Qué queda fuera de este corte
 
-Ingesta periódica, telemetría OpenTelemetry, reranker, evaluación con juez y la web. El orden está en el plan de implementación del proyecto 1.
+Ingesta periódica, reranker en producción (no mejora la exactitud de citas del corpus de fixtures), evaluación con juez y la web.
+
+## Métricas medidas en local
+
+| Métrica | Resultado |
+| --- | --- |
+| Exactitud de citas, preguntas ejecutables del golden set | ≥ 98 % en `pytest` |
+| Trayectoria (una búsqueda correcta frente a seis búsquedas) | ≥ 90 % en `pytest` |
+| Bloqueo del lote fijo de 10 inyecciones | 100 % en `pytest` |
+| Coste por 1.000 consultas del proveedor `local` | 0 |
+| p95 de esas consultas de fixture | por debajo de 2 s en `pytest` |
+| Faithfulness, precisión contextual, kappa | sin cifra; `eval-full` sale con error si falta `EVAL_API_KEY` |
+
+El reranker por solapamiento de términos no supera al baseline de la fase 1 en ese conjunto, así que la búsqueda no lo aplica.
