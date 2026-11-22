@@ -58,7 +58,7 @@ curl -s -X POST http://127.0.0.1:8000/ask \
   -d '{"question":"Ministerio Fiscal","as_of":"2026-11-20"}'
 ```
 
-La respuesta trae `eli` y `official_url`. Si `status` es `interrupted`, el ticket no existe hasta `POST /resume` con `{"thread_id","approved":true}`. El tope es cinco búsquedas: la sexta es un error de trayectoria. `/ask` admite 30 peticiones por minuto y cliente.
+La respuesta trae `eli` y `official_url`. Si `status` es `interrupted`, el ticket no existe hasta `POST /resume` con `{"thread_id","approved":true}`. `approved: false` responde `declined` y no crea ticket. Una fecha que no sea `YYYY-MM-DD` responde 422. El tope es cinco búsquedas: la sexta es un error de trayectoria. `/ask` admite 30 peticiones por minuto y cliente.
 
 ## Fuentes
 

@@ -192,6 +192,8 @@ def _view(graph: object, thread_id: str) -> dict[str, object]:
         status = "interrupted"
     elif values.get("rejected"):
         status = "rejected"
+    elif values.get("approved") is False:
+        status = "declined"
     elif values.get("ticket_id"):
         status = "proposed"
     else:
