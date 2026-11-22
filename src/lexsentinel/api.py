@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 import uuid
 from contextlib import asynccontextmanager
+from datetime import date
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -71,13 +73,28 @@ def create_app() -> FastAPI:
     @app.post("/ask")
     def ask_route(body: AskBody) -> dict[str, object]:
         thread_id = body.thread_id or uuid.uuid4().hex
-        return ask(app.state.graph, question=body.question, as_of=body.as_of, thread_id=thread_id)
+        return ask(app.state.graph, question=body.question, as_of=_as_of(body.as_of), thread_id=thread_id)
 
     @app.post("/resume")
     def resume_route(body: ResumeBody) -> dict[str, object]:
         return resume(app.state.graph, thread_id=body.thread_id, approved=body.approved)
 
     return app
+
+
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _as_of(raw: str) -> str:
+    if _DAY.fullmatch(raw) is None:
+        raise HTTPException(status_code=422, detail="as_of must be YYYY-MM-DD")
+    try:
+        parsed = date.fromisoformat(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="as_of must be YYYY-MM-DD") from exc
+    if parsed.isoformat() != raw:
+        raise HTTPException(status_code=422, detail="as_of must be YYYY-MM-DD")
+    return raw
 
 
 app = create_app()

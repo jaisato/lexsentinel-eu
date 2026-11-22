@@ -83,7 +83,7 @@ def test_rejection_and_invented_citation_write_no_ticket(ready: str) -> None:
         thread_id = uuid.uuid4().hex
         assert ask(graph, question="ámbito", as_of="2026-11-20", thread_id=thread_id)["status"] == "interrupted"
         refused = resume(graph, thread_id=thread_id, approved=False)
-        assert refused["status"] == "no_hit"
+        assert refused["status"] == "declined"
         assert refused["ticket_id"] is None
     with connect(ready) as conn:
         assert count_tickets(conn) == 0
@@ -174,3 +174,26 @@ def test_api_rate_limit_and_citations(ready: str, monkeypatch: pytest.MonkeyPatc
         assert body["citations"][0]["official_url"]
         assert body["citations"][0]["article_id"] == "art_1"
         assert client.get("/health").status_code == 429
+
+
+def test_http_resume_declines_and_rejects_a_bad_date(ready: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", ready)
+    monkeypatch.setenv("RATE_LIMIT", "10")
+    from lexsentinel.api import create_app
+
+    with TestClient(create_app()) as client:
+        paused = client.post("/ask", json={"question": "Ministerio Fiscal", "as_of": "2026-11-20"})
+        assert paused.status_code == 200
+        assert paused.json()["status"] == "interrupted"
+        declined = client.post(
+            "/resume",
+            json={"thread_id": paused.json()["thread_id"], "approved": False},
+        )
+        assert declined.status_code == 200
+        assert declined.json()["status"] == "declined"
+        assert declined.json()["ticket_id"] is None
+        for raw in ("20-11-2026", "20261120", "2026-W47-5", "2026-02-31"):
+            bad = client.post("/ask", json={"question": "x", "as_of": raw})
+            assert bad.status_code == 422, raw
+    with connect(ready) as conn:
+        assert count_tickets(conn) == 0
