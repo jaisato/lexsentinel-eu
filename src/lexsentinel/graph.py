@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Protocol
@@ -18,8 +19,11 @@ from lexsentinel.actions import (
     search_consolidated_article,
     verify_citations,
 )
+from lexsentinel.guard import is_injection
 from lexsentinel.policy import impact_is_high
+from lexsentinel.router import TokenCeiling, default_router
 from lexsentinel.store import connect, ensure_schema
+from lexsentinel.telemetry import record_ask
 
 MAX_SEARCHES = 5
 
@@ -169,16 +173,52 @@ def open_agent(database_url: str, planner: Planner | None = None) -> Iterator[ob
         yield compile_agent(saver, database_url, planner)
 
 
-def ask(graph: object, *, question: str, as_of: str, thread_id: str) -> dict[str, object]:
-    config = {"configurable": {"thread_id": thread_id}}
-    graph.invoke({"question": question, "as_of": as_of}, config)  # type: ignore[attr-defined]
-    return _view(graph, thread_id)
+def ask(
+    graph: object,
+    *,
+    question: str,
+    as_of: str,
+    thread_id: str,
+    router: object | None = None,
+) -> dict[str, object]:
+    started = time.perf_counter()
+    chosen = router or default_router()
+    model = str(getattr(chosen, "model_name", "local"))
+    tokens = max(1, len(question.split()))
+    try:
+        if is_injection(question):
+            return _empty(thread_id, "blocked")
+        try:
+            chosen.complete(question)  # type: ignore[attr-defined]
+        except TokenCeiling:
+            return _empty(thread_id, "token_ceiling")
+        config = {"configurable": {"thread_id": thread_id}}
+        graph.invoke({"question": question, "as_of": as_of}, config)  # type: ignore[attr-defined]
+        return _view(graph, thread_id)
+    finally:
+        record_ask(
+            model=model,
+            input_tokens=tokens,
+            latency_ms=(time.perf_counter() - started) * 1000,
+            prompt=question,
+        )
 
 
 def resume(graph: object, *, thread_id: str, approved: bool) -> dict[str, object]:
     config = {"configurable": {"thread_id": thread_id}}
     graph.invoke(Command(resume={"approved": approved}), config)  # type: ignore[attr-defined]
     return _view(graph, thread_id)
+
+
+def _empty(thread_id: str, status: str) -> dict[str, object]:
+    return {
+        "status": status,
+        "thread_id": thread_id,
+        "steps": 0,
+        "citations": [],
+        "rejected": [],
+        "ticket_id": None,
+    }
 
 
 def _view(graph: object, thread_id: str) -> dict[str, object]:

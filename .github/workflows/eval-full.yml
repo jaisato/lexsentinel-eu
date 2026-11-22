@@ -1,0 +1,23 @@
+name: eval-full
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse to invent judge scores
+        env:
+          EVAL_API_KEY: ${{ secrets.EVAL_API_KEY }}
+        run: |
+          if [ -z "$EVAL_API_KEY" ]; then
+            echo "EVAL_API_KEY is required. Faithfulness, contextual precision and Cohen kappa are not computed in CI."
+            exit 2
+          fi
+          echo "A key is present, but this job does not call a model or report a score that was not measured."
+          exit 2
