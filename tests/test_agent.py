@@ -192,7 +192,8 @@ def test_http_resume_declines_and_rejects_a_bad_date(ready: str, monkeypatch: py
         assert declined.status_code == 200
         assert declined.json()["status"] == "declined"
         assert declined.json()["ticket_id"] is None
-        bad = client.post("/ask", json={"question": "x", "as_of": "20-11-2026"})
-        assert bad.status_code == 422
+        for raw in ("20-11-2026", "20261120", "2026-W47-5", "2026-02-31"):
+            bad = client.post("/ask", json={"question": "x", "as_of": raw})
+            assert bad.status_code == 422, raw
     with connect(ready) as conn:
         assert count_tickets(conn) == 0

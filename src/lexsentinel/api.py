@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -81,11 +82,19 @@ def create_app() -> FastAPI:
     return app
 
 
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
 def _as_of(raw: str) -> str:
+    if _DAY.fullmatch(raw) is None:
+        raise HTTPException(status_code=422, detail="as_of must be YYYY-MM-DD")
     try:
-        return date.fromisoformat(raw).isoformat()
+        parsed = date.fromisoformat(raw)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail="as_of must be YYYY-MM-DD") from exc
+    if parsed.isoformat() != raw:
+        raise HTTPException(status_code=422, detail="as_of must be YYYY-MM-DD")
+    return raw
 
 
 app = create_app()
