@@ -36,10 +36,13 @@ export default function QueuePage() {
           <article key={item.thread_id}>
             <h2>{item.question}</h2>
             {(item.citations || []).map((citation) => (
-              <p key={citation.version_id}>
-                <a href={citation.official_url}>{citation.eli || citation.instrument_id}</a>
-                {" · "}{citation.article_id}
-              </p>
+              <div key={citation.version_id}>
+                <p>
+                  <a href={citation.official_url}>{citation.eli || citation.instrument_id}</a>
+                  {" · "}{citation.article_id}
+                </p>
+                <p className="law">{citation.text}</p>
+              </div>
             ))}
             <div className="row">
               <button type="button" onClick={() => decide(item.thread_id, true)}>Aprobar</button>

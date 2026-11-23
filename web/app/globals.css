@@ -77,6 +77,11 @@ button {
 
 .card a { color: var(--rule); }
 
+.law {
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
 .row { display: flex; gap: 0.5rem; }
 
 .row button { width: auto; }

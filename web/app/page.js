@@ -46,6 +46,7 @@ export default function HomePage() {
           <article className="card" key={`${citation.instrument_id}-${citation.version_id}`}>
             <h2>{citation.article_id} · {citation.version_id}</h2>
             <p>{citation.instrument_id}</p>
+            <p className="law">{citation.text}</p>
             <p><a href={citation.official_url}>{citation.eli || citation.official_url}</a></p>
           </article>
         ))}

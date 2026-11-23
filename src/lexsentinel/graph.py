@@ -273,6 +273,7 @@ def _public_citations(values: dict[str, object]) -> list[dict[str, object]]:
                 "version_id": citation["version_id"],
                 "eli": hit.get("eli"),
                 "official_url": hit.get("official_url"),
+                "text": hit.get("text"),
             }
         )
     return public
