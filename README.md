@@ -18,7 +18,7 @@ docker compose up -d --build --wait db api web
 
 La interfaz local es [http://127.0.0.1:3010](http://127.0.0.1:3010). La API local es [http://127.0.0.1:8000](http://127.0.0.1:8000). El puerto 3000 del host ya está ocupado por otro proceso. El tope diario por proceso es 200 preguntas y 200.000 tokens estimados. Las tres respuestas de entrevista están en [docs/entrevista.md](docs/entrevista.md). El C4 está en [docs/c4/c4.md](docs/c4/c4.md).
 
-## Arranque
+## Tests
 
 Hace falta Docker nativo (este entorno usa el motor de Ubuntu, no Docker Desktop) y `uv`.
 
@@ -80,7 +80,7 @@ La legislación consolidada del BOE se reutiliza con atribución a la Agencia Es
 
 ## Qué queda fuera de este corte
 
-Ingesta periódica, reranker en producción (no mejora la exactitud de citas del corpus de fixtures), evaluación con juez y la web.
+Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas del corpus de fixtures), la evaluación con juez y una URL pública.
 
 ## Métricas medidas en local
 
