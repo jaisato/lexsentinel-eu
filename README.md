@@ -4,7 +4,7 @@ Plataforma agéntica de inteligencia regulatoria sobre el BOE y EUR-Lex. Respond
 
 Esto es información documental reutilizada de fuentes oficiales. No es un dictamen jurídico.
 
-Estado: fase 4 en local. La consulta muestra la cita, el enlace oficial, la latencia y el coste. La cola aprueba o rechaza. No hay URL pública: esta máquina no tiene credenciales de Vercel ni de Neon.
+Estado: fase 5 en local. La consulta muestra el articulado vigente, el enlace oficial, la latencia y el coste. La cola aprueba o rechaza. No hay URL pública: esta máquina no tiene credenciales de Vercel ni de Neon, y sin esa URL el corte público de la fase 4 sigue abierto. No hay vídeo de 90 s.
 
 ## Problema
 
@@ -17,6 +17,16 @@ docker compose up -d --build --wait db api web
 ```
 
 La interfaz local es [http://127.0.0.1:3010](http://127.0.0.1:3010). La API local es [http://127.0.0.1:8000](http://127.0.0.1:8000). El puerto 3000 del host ya está ocupado por otro proceso. El tope diario por proceso es 200 preguntas y 200.000 tokens estimados. Las tres respuestas de entrevista están en [docs/entrevista.md](docs/entrevista.md). El C4 está en [docs/c4/c4.md](docs/c4/c4.md).
+
+La comprobación de aceptación, sin red:
+
+```bash
+docker compose up -d --wait db
+export DATABASE_URL=postgresql://lexsentinel:lexsentinel@127.0.0.1:54329/lexsentinel
+uv run lexsentinel verify
+```
+
+`uv run lexsentinel verify --live` repite la ingesta de `BOE-A-2018-16673` y del CELEX `32024R1689`. `pytest` no llama a la red: excluye el mark `live`. La corrida viva del 23 de noviembre de 2026 está en [docs/evals/live-2026-11-23.md](docs/evals/live-2026-11-23.md).
 
 ## Tests
 
@@ -80,7 +90,7 @@ La legislación consolidada del BOE se reutiliza con atribución a la Agencia Es
 
 ## Qué queda fuera de este corte
 
-Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas del corpus de fixtures), la evaluación con juez y una URL pública.
+Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas del corpus de fixtures), la evaluación con juez, una URL pública y un vídeo de 90 s.
 
 ## Métricas medidas en local
 
@@ -91,6 +101,8 @@ Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas
 | Bloqueo del lote fijo de 10 inyecciones | 100 % en `pytest` |
 | Coste por 1.000 consultas del proveedor `local` | 0 |
 | p95 de esas consultas de fixture | tope medido en `pytest`: por debajo de 2 s. La respuesta de `/ask` trae `latency_ms` de esa consulta |
+| Ingesta viva de `BOE-A-2018-16673` y `32024R1689`, repetida | 272 redacciones, segundo pase con 0 cambios. 23 de noviembre de 2026 |
+| Trampa «Ministerio Fiscal» a 2026-11-20 en esa corrida | el agente cita `a2` / `BOE-A-2021-8806`. A 2019-01-01 ese artículo no sale |
 | Faithfulness, precisión contextual, kappa | sin cifra. `eval-full` ejecuta la parte determinista y no publica nota de juez |
 
 El reranker por solapamiento de términos no supera al baseline de la fase 1 en ese conjunto, así que la búsqueda no lo aplica.

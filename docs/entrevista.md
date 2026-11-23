@@ -2,7 +2,7 @@
 
 ## Cómo una versión derogada no contamina la consulta vigente
 
-Cada redacción es una fila con `valid_from` y `valid_to`. `valid_to` es el día en que empieza la siguiente, y ese día ya no cuenta para la anterior. La búsqueda filtra por la fecha pedida antes de mezclar texto y vector. El artículo 2 de la LO 3/2018 tiene la redacción de 2018 y la de 2021. «Ministerio Fiscal» el 20 de noviembre de 2026 solo devuelve `BOE-A-2021-8806`. El 1 de enero de 2019 no devuelve filas, porque esa frase aún no estaba.
+Cada redacción es una fila con `valid_from` y `valid_to`. `valid_to` es el día en que empieza la siguiente, y ese día ya no cuenta para la anterior. La búsqueda filtra por la fecha pedida antes de mezclar texto y vector. El artículo 2 de la LO 3/2018 tiene la redacción de 2018 y la de 2021. En el fixture de ese artículo, «Ministerio Fiscal» el 20 de noviembre de 2026 devuelve solo `BOE-A-2021-8806`, y el 1 de enero de 2019 no devuelve filas. En la ley completa ingerida el 23 de noviembre de 2026, esa fecha sigue sin devolver el artículo 2. Sí devuelve otros preceptos de 2018 que ya nombraban al Ministerio Fiscal. La redacción de 2018 del artículo 2 no entra.
 
 ## Por qué un 95 % final no vale si el agente hizo seis llamadas de más
 

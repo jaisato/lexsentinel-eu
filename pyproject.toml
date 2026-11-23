@@ -41,7 +41,8 @@ select = ["E9", "F"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-addopts = "--cov=lexsentinel --cov-branch --cov-report=term-missing --cov-fail-under=90"
+addopts = "-m 'not live' --cov=lexsentinel --cov-branch --cov-report=term-missing --cov-fail-under=90"
+markers = ["live: calls the BOE and EUR-Lex"]
 
 [tool.coverage.run]
 branch = true
