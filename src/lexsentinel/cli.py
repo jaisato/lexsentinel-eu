@@ -31,12 +31,17 @@ def main(argv: list[str] | None = None) -> int:
     ingest.add_argument("--celex", default=None)
     ingest.add_argument("--eli", default=None)
 
+    verify = sub.add_parser("verify", help="run the offline acceptance check")
+    verify.add_argument("--live", action="store_true", help="fetch BOE-A-2018-16673 and CELEX 32024R1689")
+
     search = sub.add_parser("search", help="search in-force article records")
     search.add_argument("query")
     search.add_argument("--as-of", required=True)
     search.add_argument("--limit", type=int, default=5)
 
     args = parser.parse_args(argv)
+    if args.command == "verify":
+        return _verify(live=args.live)
     if args.command == "search":
         return _search(args.query, as_of=_parse_day(args.as_of), limit=args.limit)
     if args.command == "ingest" and args.id:
@@ -92,6 +97,18 @@ def _ingest(records: list[ArticleRecord]) -> int:
         changed = upsert(conn, records)
     print(changed)
     return 0
+
+
+def _verify(*, live: bool) -> int:
+    url = _database_url()
+    if not url:
+        print("DATABASE_URL is not set", file=sys.stderr)
+        return 2
+    from lexsentinel.verify import run_verify
+
+    report = run_verify(url, live=live)
+    print(json.dumps(report, ensure_ascii=False))
+    return 0 if report["ok"] else 1
 
 
 def _search(query: str, *, as_of: date, limit: int) -> int:
