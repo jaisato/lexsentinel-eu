@@ -190,6 +190,7 @@ def test_daily_budget_and_queue(ready: str, monkeypatch: pytest.MonkeyPatch) -> 
         waiting = client.get("/queue").json()
         assert waiting[0]["thread_id"] == paused.json()["thread_id"]
         assert waiting[0]["citations"][0]["official_url"].startswith("https://")
+        assert "Ministerio Fiscal" in waiting[0]["citations"][0]["text"]
         blocked = client.post("/ask", json={"question": "otra", "as_of": "2026-11-20"})
         assert blocked.status_code == 429
         done = client.post(

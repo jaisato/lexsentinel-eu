@@ -39,6 +39,7 @@ export default function QueuePage() {
               <p key={citation.version_id}>
                 <a href={citation.official_url}>{citation.eli || citation.instrument_id}</a>
                 {" · "}{citation.article_id}
+                <span className="law">{citation.text}</span>
               </p>
             ))}
             <div className="row">
