@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,48 @@ def test_live_flag_ingests_the_two_official_ids(ready: str, monkeypatch) -> None
     assert calls == [("boe", "BOE-A-2018-16673"), ("eurlex", "32024R1689")]
     assert report["live"] is True
     assert report["ok"] is True
+
+
+def test_live_flag_rejects_a_fetch_without_the_current_wording(ready: str, monkeypatch, capsys) -> None:
+    def fake_remote(client: object, source: str, identifier: str):
+        if source == "boe":
+            rows = parse_boe((FIXTURES / "boe_lopdgdd_articulo_2.xml").read_text(encoding="utf-8"))
+            return [row for row in rows if row.version_id != "BOE-A-2021-8806"]
+        return parse_eurlex(
+            (FIXTURES / "eurlex_32024R1689_art_1.xhtml").read_text(encoding="utf-8"),
+            celex=identifier,
+        )
+
+    monkeypatch.setattr("lexsentinel.sources.records_from_remote", fake_remote)
+    monkeypatch.setattr("lexsentinel.http.HttpClient", _FakeClient)
+    report = run_verify(ready, live=True)
+    assert report["ok"] is False
+
+    monkeypatch.setenv("DATABASE_URL", ready)
+    assert main(["verify", "--live"]) == 1
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["ok"] is False
+
+
+def test_live_flag_rejects_a_stored_row_the_fetch_omits(ready: str, monkeypatch) -> None:
+    rows = parse_boe((FIXTURES / "boe_lopdgdd_articulo_2.xml").read_text(encoding="utf-8"))
+    extra = replace(rows[0], article_id="a99", version_id="BOE-A-EXTRA")
+    with connect(ready) as conn:
+        upsert(conn, [extra])
+
+    def fake_remote(client: object, source: str, identifier: str):
+        if source == "boe":
+            return rows
+        return parse_eurlex(
+            (FIXTURES / "eurlex_32024R1689_art_1.xhtml").read_text(encoding="utf-8"),
+            celex=identifier,
+        )
+
+    monkeypatch.setattr("lexsentinel.sources.records_from_remote", fake_remote)
+    monkeypatch.setattr("lexsentinel.http.HttpClient", _FakeClient)
+    report = run_verify(ready, live=True)
+    assert report["ingest"]["stable"] is False
+    assert report["ok"] is False
 
 
 def test_live_flag_rejects_an_empty_fetch(ready: str, monkeypatch) -> None:
