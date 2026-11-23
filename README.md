@@ -78,7 +78,7 @@ Ingesta periódica, reranker en producción (no mejora la exactitud de citas del
 | Trayectoria (una búsqueda correcta frente a seis búsquedas) | ≥ 90 % en `pytest` |
 | Bloqueo del lote fijo de 10 inyecciones | 100 % en `pytest` |
 | Coste por 1.000 consultas del proveedor `local` | 0 |
-| p95 de esas consultas de fixture | por debajo de 2 s en `pytest` |
-| Faithfulness, precisión contextual, kappa | sin cifra; `eval-full` sale con error si falta `EVAL_API_KEY` |
+| p95 de esas consultas de fixture | tope medido en `pytest`: por debajo de 2 s. La respuesta de `/ask` trae `latency_ms` de esa consulta |
+| Faithfulness, precisión contextual, kappa | sin cifra. `eval-full` ejecuta la parte determinista y no publica nota de juez |
 
 El reranker por solapamiento de términos no supera al baseline de la fase 1 en ese conjunto, así que la búsqueda no lo aplica.
