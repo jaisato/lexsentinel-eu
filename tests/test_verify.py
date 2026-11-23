@@ -43,6 +43,14 @@ def test_offline_verify_passes_the_acceptance_checks(ready: str, monkeypatch, ca
     assert printed["ok"] is True
 
 
+class _FakeClient:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+
 def test_live_flag_ingests_the_two_official_ids(ready: str, monkeypatch) -> None:
     calls: list[tuple[str, str]] = []
 
@@ -55,19 +63,21 @@ def test_live_flag_ingests_the_two_official_ids(ready: str, monkeypatch) -> None
             celex=identifier,
         )
 
-    class FakeClient:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc: object) -> None:
-            return None
-
     monkeypatch.setattr("lexsentinel.sources.records_from_remote", fake_remote)
-    monkeypatch.setattr("lexsentinel.http.HttpClient", FakeClient)
+    monkeypatch.setattr("lexsentinel.http.HttpClient", _FakeClient)
     report = run_verify(ready, live=True)
     assert calls == [("boe", "BOE-A-2018-16673"), ("eurlex", "32024R1689")]
     assert report["live"] is True
     assert report["ok"] is True
+
+
+def test_live_flag_rejects_an_empty_fetch(ready: str, monkeypatch) -> None:
+    monkeypatch.setattr("lexsentinel.sources.records_from_remote", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr("lexsentinel.http.HttpClient", _FakeClient)
+    report = run_verify(ready, live=True)
+    assert report["ingest"]["rows"] == 0
+    assert report["ingest"]["stable"] is False
+    assert report["ok"] is False
 
 
 def test_verify_refuses_without_a_database(monkeypatch, capsys) -> None:

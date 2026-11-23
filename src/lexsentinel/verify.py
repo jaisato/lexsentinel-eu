@@ -89,8 +89,18 @@ def _ingest(conn: object, *, live: bool) -> dict[str, object]:
         "first_changed": first,
         "second_changed": second,
         "count": count_after_second,
-        "stable": count_after_first == count_after_second and second == 0,
+        "stable": count_after_first == count_after_second and second == 0 and _covers(records, live=live),
     }
+
+
+def _covers(records: list[object], *, live: bool) -> bool:
+    if not records:
+        return False
+    if not live:
+        return True
+    ids = {record.instrument_id for record in records}
+    sources = {record.source for record in records}
+    return {"boe", "eurlex"} <= sources and {"BOE-A-2018-16673", "32024R1689"} <= ids
 
 
 def _ok(report: dict[str, object]) -> bool:
