@@ -38,7 +38,7 @@ def ready_db(database_url: str) -> str:
     with connect(database_url) as conn:
         ensure_schema(conn)
         with conn.cursor() as cur:
-            cur.execute("TRUNCATE compliance_ticket, human_approval, article_version")
+            cur.execute("TRUNCATE compliance_ticket, human_approval, pending_review, article_version")
         conn.commit()
         upsert(conn, parse_boe((FIXTURES / "boe_lopdgdd_articulo_2.xml").read_text(encoding="utf-8")))
         upsert(conn, parse_eurlex((FIXTURES / "eurlex_32024R1689_art_1.xhtml").read_text(encoding="utf-8")))

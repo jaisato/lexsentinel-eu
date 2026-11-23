@@ -4,7 +4,19 @@ Plataforma agéntica de inteligencia regulatoria sobre el BOE y EUR-Lex. Respond
 
 Esto es información documental reutilizada de fuentes oficiales. No es un dictamen jurídico.
 
-Estado: fase 3. Hay telemetría sin el texto del prompt, un router local con techo de tokens y la exactitud de citas del golden set ejecutable. Faithfulness, precisión contextual y la kappa del juez no tienen cifra: el workflow `eval-full` no las inventa.
+Estado: fase 4 en local. La consulta muestra la cita, el enlace oficial, la latencia y el coste. La cola aprueba o rechaza. No hay URL pública: esta máquina no tiene credenciales de Vercel ni de Neon.
+
+## Problema
+
+Un chat sobre normas mezcla el texto derogado con el vigente y cita artículos que no existen. LexSentinel guarda cada redacción, responde con la vigente en una fecha y no crea un ticket de cumplimiento si la política de ejemplo está tocada y nadie ha aprobado.
+
+## Arranque
+
+```bash
+docker compose up -d --build --wait db api web
+```
+
+La interfaz local es [http://127.0.0.1:3010](http://127.0.0.1:3010). La API local es [http://127.0.0.1:8000](http://127.0.0.1:8000). El puerto 3000 del host ya está ocupado por otro proceso. El tope diario por proceso es 200 preguntas y 200.000 tokens estimados. Las tres respuestas de entrevista están en [docs/entrevista.md](docs/entrevista.md). El C4 está en [docs/c4/c4.md](docs/c4/c4.md).
 
 ## Arranque
 
