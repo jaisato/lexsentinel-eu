@@ -59,4 +59,21 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+    init: true
+  web:
+    build:
+      context: ./web
+    image: lexsentinel-eu:web
+    environment:
+      LEXSENTINEL_API: http://api:8000
+    ports:
+      - "127.0.0.1:3010:3000"
+    depends_on:
+      api:
+        condition: service_healthy
     init: true

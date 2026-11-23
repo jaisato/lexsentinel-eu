@@ -50,7 +50,7 @@ def ready(database_url: str) -> str:
     with connect(database_url) as conn:
         ensure_schema(conn)
         with conn.cursor() as cur:
-            cur.execute("TRUNCATE compliance_ticket, human_approval, article_version")
+            cur.execute("TRUNCATE compliance_ticket, human_approval, pending_review, article_version")
         conn.commit()
         _load(conn)
     return database_url
@@ -176,6 +176,31 @@ def test_api_rate_limit_and_citations(ready: str, monkeypatch: pytest.MonkeyPatc
         assert client.get("/health").status_code == 429
 
 
+def test_daily_budget_and_queue(ready: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", ready)
+    monkeypatch.setenv("RATE_LIMIT", "20")
+    monkeypatch.setenv("DAILY_REQUESTS", "1")
+    monkeypatch.setenv("DAILY_TOKENS", "100")
+    from lexsentinel.api import create_app
+
+    with TestClient(create_app()) as client:
+        paused = client.post("/ask", json={"question": "Ministerio Fiscal", "as_of": "2026-11-20"})
+        assert paused.status_code == 200
+        assert paused.json()["status"] == "interrupted"
+        waiting = client.get("/queue").json()
+        assert waiting[0]["thread_id"] == paused.json()["thread_id"]
+        assert waiting[0]["citations"][0]["official_url"].startswith("https://")
+        blocked = client.post("/ask", json={"question": "otra", "as_of": "2026-11-20"})
+        assert blocked.status_code == 429
+        done = client.post(
+            "/resume",
+            json={"thread_id": paused.json()["thread_id"], "approved": True},
+        )
+        assert done.status_code == 200
+        assert done.json()["status"] == "proposed"
+        assert client.get("/queue").json() == []
+
+
 def test_http_resume_declines_and_rejects_a_bad_date(ready: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", ready)
     monkeypatch.setenv("RATE_LIMIT", "10")
@@ -195,5 +220,8 @@ def test_http_resume_declines_and_rejects_a_bad_date(ready: str, monkeypatch: py
         for raw in ("20-11-2026", "20261120", "2026-W47-5", "2026-02-31"):
             bad = client.post("/ask", json={"question": "x", "as_of": raw})
             assert bad.status_code == 422, raw
+        queued = client.get("/queue")
+        assert queued.status_code == 200
+        assert queued.json() == []
     with connect(ready) as conn:
         assert count_tickets(conn) == 0

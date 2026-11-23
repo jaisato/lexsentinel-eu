@@ -14,8 +14,10 @@ from langgraph.types import Command, interrupt
 from typing_extensions import TypedDict
 
 from lexsentinel.actions import (
+    clear_pending,
     propose_compliance_ticket,
     record_approval,
+    save_pending,
     search_consolidated_article,
     verify_citations,
 )
@@ -106,12 +108,16 @@ def compile_agent(checkpointer: PostgresSaver, database_url: str, planner: Plann
         }
 
     def human(state: AgentState) -> dict[str, object]:
-        decision = interrupt({"citations": state.get("citations") or []})
-        approved = bool(decision.get("approved"))
         thread_id = str(get_config()["configurable"]["thread_id"])
         with connect(database_url) as conn:
             ensure_schema(conn)
+            save_pending(conn, thread_id, state.get("question", ""), _public_citations(state))
+        decision = interrupt({"citations": state.get("citations") or []})
+        approved = bool(decision.get("approved"))
+        with connect(database_url) as conn:
+            ensure_schema(conn)
             record_approval(conn, thread_id, approved)
+            clear_pending(conn, thread_id)
         return {"approved": approved}
 
     def propose(state: AgentState) -> dict[str, object]:

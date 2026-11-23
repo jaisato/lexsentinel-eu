@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
 
 from psycopg import Connection
@@ -152,6 +153,47 @@ def propose_compliance_ticket(
     if row is None:
         raise RuntimeError("ticket was not stored")
     return int(row[0])
+
+
+def save_pending(conn: Connection, thread_id: str, question: str, citations: list[dict[str, str]]) -> None:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO pending_review (thread_id, question, citations)
+            VALUES (%s, %s, %s::jsonb)
+            ON CONFLICT (thread_id) DO UPDATE
+            SET question = EXCLUDED.question, citations = EXCLUDED.citations, created_at = now()
+            """,
+            (thread_id, question, json.dumps(citations)),
+        )
+    conn.commit()
+
+
+def list_pending(conn: Connection) -> list[dict[str, object]]:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT thread_id, question, citations, created_at
+            FROM pending_review
+            ORDER BY created_at
+            """
+        )
+        rows = cur.fetchall()
+    return [
+        {
+            "thread_id": row[0],
+            "question": row[1],
+            "citations": row[2],
+            "created_at": row[3].isoformat(),
+        }
+        for row in rows
+    ]
+
+
+def clear_pending(conn: Connection, thread_id: str) -> None:
+    with conn.cursor() as cur:
+        cur.execute("DELETE FROM pending_review WHERE thread_id = %s", (thread_id,))
+    conn.commit()
 
 
 def count_tickets(conn: Connection) -> int:
