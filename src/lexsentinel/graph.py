@@ -185,23 +185,27 @@ def ask(
     chosen = router or default_router()
     model = str(getattr(chosen, "model_name", "local"))
     tokens = max(1, len(question.split()))
+    result: dict[str, object]
     try:
         if is_injection(question):
-            return _empty(thread_id, "blocked")
-        try:
-            chosen.complete(question)  # type: ignore[attr-defined]
-        except TokenCeiling:
-            return _empty(thread_id, "token_ceiling")
-        config = {"configurable": {"thread_id": thread_id}}
-        graph.invoke({"question": question, "as_of": as_of}, config)  # type: ignore[attr-defined]
-        return _view(graph, thread_id)
+            result = _empty(thread_id, "blocked")
+        else:
+            try:
+                chosen.complete(question)  # type: ignore[attr-defined]
+            except TokenCeiling:
+                result = _empty(thread_id, "token_ceiling")
+            else:
+                config = {"configurable": {"thread_id": thread_id}}
+                graph.invoke({"question": question, "as_of": as_of}, config)  # type: ignore[attr-defined]
+                result = _view(graph, thread_id)
     finally:
-        record_ask(
-            model=model,
-            input_tokens=tokens,
-            latency_ms=(time.perf_counter() - started) * 1000,
-            prompt=question,
-        )
+        latency_ms = (time.perf_counter() - started) * 1000
+        record_ask(model=model, input_tokens=tokens, latency_ms=latency_ms, prompt=question)
+    result["latency_ms"] = round(latency_ms, 2)
+    result["input_tokens"] = tokens
+    result["model"] = model
+    result["cost_per_thousand"] = 0.0
+    return result
 
 
 def resume(graph: object, *, thread_id: str, approved: bool) -> dict[str, object]:

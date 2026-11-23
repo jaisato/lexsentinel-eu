@@ -139,6 +139,9 @@ def test_trajectory_match_counts_the_six_search_failure(ready_db: str) -> None:
         ensure_schema(conn)
     with open_agent(ready_db) as graph:
         normal = ask(graph, question="inteligencia artificial", as_of="2026-11-20", thread_id=uuid.uuid4().hex)
+    assert normal["latency_ms"] >= 0
+    assert normal["model"] == "local"
+    assert normal["cost_per_thousand"] == 0.0
     with open_agent(ready_db, Six()) as graph:
         looped = ask(graph, question="bucle", as_of="2026-11-20", thread_id=uuid.uuid4().hex)
     score = trajectory_match([
