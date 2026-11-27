@@ -28,7 +28,7 @@ Muestra usada para ver la forma, no para meterla entera en el repo:
 
 Publicado en el sumario del 18 de noviembre de 2026 como `BOE-A-2026-24121`. El título oficial modifica el Estatuto de los Trabajadores, el Real Decreto 902/2020 de igualdad retributiva, la Ley 3/2023 de Empleo y transpone la Directiva (UE) 2019/1152. No es, por el título del BOE, la transposición de la Directiva (UE) 2023/970 que describe el informe.
 
-`GET .../legislacion-consolidada/id/BOE-A-2026-24121/metadatos` devolvió 404 («La información solicitada no existe»). La ingesta española de la fase 1 arranca por normas ya consolidadas. Este RDL entra cuando el endpoint de texto consolidado responda. Mientras tanto, el diario oficial está en `https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-24121`.
+`GET .../legislacion-consolidada/id/BOE-A-2026-24121/metadatos` devolvió 404 el 20 de noviembre de 2026 y otra vez el 24 de noviembre de 2026. El diario oficial sí responde: `https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-24121`, 138.152 bytes, vigencia `20261119`. `lexsentinel ingest boe --id BOE-A-2026-24121` usa ese XML cuando la consolidada responde 404. Son 15 preceptos de una sola redacción, no una consolidación de las leyes que modifica. El artículo primero toca el Estatuto de los Trabajadores, el segundo el RD 902/2020, el tercero la Ley 3/2023 y el cuarto el RD 723/2026, que es el que transpone la Directiva 2019/1152.
 
 ## EUR-Lex CELLAR
 
@@ -58,5 +58,7 @@ Fixture offline: `tests/fixtures/eurlex_32024R1689_art_1.xhtml`. Es el `div#art_
 |---|---|---|
 | Reglamento de IA | CELEX `32024R1689` | XHTML español disponible. Sin consolidado localizado por SPARQL. |
 | LO 3/2018 (muestra BOE, familia de datos) | `BOE-A-2018-16673` | Consolidada, con versiones. Sirve de contrato del parser. |
-| RDL 39/2026 | `BOE-A-2026-24121` | En el diario. No está en la API consolidada. Título real distinto del informe. |
-| CRA `32024R2847`, NIS2 `32022L2555`, Digital Omnibus | pendientes | No se descargaron en este corte. Misma negociación XHTML antes de darlos por parseables. |
+| RDL 39/2026 | `BOE-A-2026-24121` | Consolidada sigue en 404 el 24 nov 2026. Diario ingerido: 15 preceptos. |
+| CRA | CELEX `32024R2847` | XHTML español, 71 artículos, ingerido el 24 nov 2026. |
+| NIS2 | CELEX `32022L2555` | XHTML español, 46 artículos, ingerido el 24 nov 2026. |
+| Digital Omnibus | pendiente | No forma parte de este corte. |

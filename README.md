@@ -84,7 +84,7 @@ La respuesta trae `eli` y `official_url`. Si `status` es `interrupted`, el ticke
 
 ## Fuentes
 
-El detalle de lo que devolvieron las APIs el 20 de noviembre de 2026 está en [docs/sources.md](docs/sources.md).
+El detalle de las APIs está en [docs/sources.md](docs/sources.md). La ingesta del 24 de noviembre de 2026 está en [docs/evals/corpus-2026-11-24.md](docs/evals/corpus-2026-11-24.md).
 
 La legislación consolidada del BOE se reutiliza con atribución a la Agencia Estatal Boletín Oficial del Estado y bajo sus [condiciones de reutilización](https://www.boe.es/informacion/aviso_legal/index.php#reutilizacion). El texto de EUR-Lex procede de la Oficina de Publicaciones de la Unión Europea.
 
@@ -103,6 +103,8 @@ Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas
 | p95 de esas consultas de fixture | tope medido en `pytest`: por debajo de 2 s. La respuesta de `/ask` trae `latency_ms` de esa consulta |
 | Ingesta viva de `BOE-A-2018-16673` y `32024R1689`, repetida | 272 redacciones, segundo pase con 0 cambios. 23 de noviembre de 2026 |
 | Trampa «Ministerio Fiscal» a 2026-11-20 en esa corrida | el agente cita `a2` / `BOE-A-2021-8806`. A 2019-01-01 ese artículo no sale |
-| Faithfulness, precisión contextual, kappa | sin cifra. `eval-full` ejecuta la parte determinista y no publica nota de juez |
+| CRA, NIS2 y RDL 39/2026, ingesta repetida el 24 de noviembre de 2026 | 71, 46 y 15 redacciones. Segundo pase con 0 cambios. La consolidada del RDL sigue en 404; entra el diario |
+| Esas 27 preguntas, con la búsqueda actual | 0 de 27. La consulta exige todas las palabras y la pregunta completa no está en un solo artículo |
+| Faithfulness, precisión contextual, kappa | sin cifra. Ingerir el texto no sustituye a un juez ni a 30 anotaciones. `eval-full` no publica nota |
 
 El reranker por solapamiento de términos no supera al baseline de la fase 1 en ese conjunto, así que la búsqueda no lo aplica.

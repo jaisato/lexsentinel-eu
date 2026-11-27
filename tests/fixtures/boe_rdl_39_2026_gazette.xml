@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<documento>
+  <metadatos>
+    <identificador>BOE-A-2026-24121</identificador>
+    <fecha_vigencia>20261119</fecha_vigencia>
+    <url_eli>https://www.boe.es/eli/es/rdl/2026/11/17/39</url_eli>
+  </metadatos>
+  <texto>
+    <p class="parrafo">Preámbulo que no es un precepto.</p>
+    <p class="articulo">Artículo primero. Modificación del Estatuto de los Trabajadores.</p>
+    <p class="parrafo">Queda redactado como sigue.</p>
+    <blockquote class="sangrado">
+      <p class="parrafo">Texto operativo del nuevo artículo 12 del Estatuto.</p>
+      <p class="articulo">Artículo 14. Periodo de prueba.</p>
+    </blockquote>
+    <table>
+      <tr><td><p>Celda de anexo.</p></td></tr>
+    </table>
+    <p class="nota_pie">Nota al pie directa.</p>
+    <p class="articulo">Disposición final séptima. Entrada en vigor.</p>
+    <p class="parrafo">Entrará en vigor el día siguiente al de su publicación.</p>
+  </texto>
+</documento>

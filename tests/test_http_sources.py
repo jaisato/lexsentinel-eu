@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import httpx
 import pytest
 
@@ -77,4 +79,23 @@ def test_fetch_boe_and_eurlex_against_a_fake_transport() -> None:
     assert rows[0].instrument_id == "32024R1689"
     with pytest.raises(ValueError, match="unknown source"):
         records_from_remote(client, "other", "x")
+    client.close()
+
+
+def test_missing_consolidation_falls_back_to_the_gazette() -> None:
+    gazette = (
+        Path(__file__).parent / "fixtures" / "boe_rdl_39_2026_gazette.xml"
+    ).read_text(encoding="utf-8")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "legislacion-consolidada" in request.url.path:
+            return httpx.Response(404, text="missing")
+        if request.url.params.get("id") == "BOE-A-2026-24121":
+            return httpx.Response(200, text=gazette)
+        return httpx.Response(500, text="no")
+
+    client = HttpClient(transport=httpx.MockTransport(handler), sleep=lambda _s: None)
+    rows = records_from_remote(client, "boe", "BOE-A-2026-24121")
+    assert rows[0].article_id == "a1"
+    assert "Estatuto de los Trabajadores" in rows[0].text
     client.close()
