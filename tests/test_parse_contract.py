@@ -50,7 +50,10 @@ def test_gazette_rdl_is_one_published_wording_per_article() -> None:
     assert article.valid_to is None
     assert article.eli == "https://www.boe.es/eli/es/rdl/2026/11/17/39"
     assert "Estatuto de los Trabajadores" in article.text
-    assert "902/2020" in article.text
+    assert "Texto operativo del nuevo artículo 12 del Estatuto." in article.text
+    assert "Celda de anexo." in article.text
+    assert "Periodo de prueba" in article.text
+    assert "Nota al pie directa." not in article.text
     assert "Preámbulo" not in article.text
     assert records[1].article_label.startswith("Disposición final")
 

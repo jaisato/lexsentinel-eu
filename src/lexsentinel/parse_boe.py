@@ -159,25 +159,25 @@ def _parse_gazette(root: ET.Element) -> list[ArticleRecord]:
     heading = ""
     article_id = ""
     paragraphs: list[str] = []
-    for paragraph in texto.findall("p"):
-        plain = normalize_text("".join(paragraph.itertext()))
-        if paragraph.attrib.get("class") != "articulo":
-            if article_id and plain:
-                paragraphs.append(plain)
+    for child in list(texto):
+        if _local(child.tag) == "p" and child.attrib.get("class") == "articulo":
+            if article_id and paragraphs:
+                records.append(_gazette_row(
+                    instrument_id=instrument_id,
+                    eli=eli,
+                    official_url=official_url,
+                    valid_from=valid_from,
+                    article_id=article_id,
+                    label=heading,
+                    paragraphs=paragraphs,
+                ))
+            heading = normalize_text("".join(child.itertext()))
+            article_id = _gazette_article_id(heading)
+            paragraphs = [heading] if heading else []
             continue
-        if article_id and paragraphs:
-            records.append(_gazette_row(
-                instrument_id=instrument_id,
-                eli=eli,
-                official_url=official_url,
-                valid_from=valid_from,
-                article_id=article_id,
-                label=heading,
-                paragraphs=paragraphs,
-            ))
-        heading = plain
-        article_id = _gazette_article_id(plain)
-        paragraphs = [plain] if plain else []
+        if not article_id:
+            continue
+        paragraphs.extend(_gazette_bits(child))
     if article_id and paragraphs:
         records.append(_gazette_row(
             instrument_id=instrument_id,
@@ -216,6 +216,17 @@ def _gazette_row(
         text="\n".join(paragraphs),
         official_url=official_url,
     )
+
+
+def _gazette_bits(element: ET.Element) -> list[str]:
+    bits: list[str] = []
+    for paragraph in element.iter("p"):
+        if paragraph.attrib.get("class") in _SKIP_P_CLASS:
+            continue
+        plain = normalize_text("".join(paragraph.itertext()))
+        if plain:
+            bits.append(plain)
+    return bits
 
 
 def _gazette_article_id(heading: str) -> str:
