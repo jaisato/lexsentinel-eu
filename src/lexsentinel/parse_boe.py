@@ -1,7 +1,9 @@
-"""Parse a joined BOE consolidated document (`bloque` / `version`)."""
+"""Parse a joined BOE consolidated document or one gazette XML."""
 
 from __future__ import annotations
 
+import re
+import unicodedata
 import xml.etree.ElementTree as ET
 from dataclasses import replace
 from datetime import date
@@ -9,6 +11,46 @@ from datetime import date
 from lexsentinel.domain import ArticleRecord, normalize_text
 
 _SKIP_P_CLASS = frozenset({"nota_pie"})
+_ARTICLE = re.compile(r"^articulo\s+(\d+|[a-z]+)\b", re.IGNORECASE)
+_DISPOSITION = re.compile(
+    r"^disposicion\s+(adicional|transitoria|final|derogatoria)\s+(\d+|[a-z]+)\b",
+    re.IGNORECASE,
+)
+_DISPOSITION_PREFIX = {
+    "adicional": "da",
+    "transitoria": "dt",
+    "final": "df",
+    "derogatoria": "dd",
+}
+_ORDINAL = {
+    "primera": "1",
+    "primero": "1",
+    "segunda": "2",
+    "segundo": "2",
+    "tercera": "3",
+    "tercero": "3",
+    "cuarta": "4",
+    "cuarto": "4",
+    "quinta": "5",
+    "quinto": "5",
+    "sexta": "6",
+    "sexto": "6",
+    "septima": "7",
+    "septimo": "7",
+    "octava": "8",
+    "octavo": "8",
+    "novena": "9",
+    "noveno": "9",
+    "decima": "10",
+    "decimo": "10",
+}
+
+
+def parse_boe_document(payload: str) -> list[ArticleRecord]:
+    root = ET.fromstring(payload)
+    if _local(root.tag) == "documento":
+        return _parse_gazette(root)
+    return parse_boe(payload)
 
 
 def parse_boe(payload: str) -> list[ArticleRecord]:
@@ -98,6 +140,110 @@ def _version_text(version: ET.Element) -> str:
         if plain:
             paragraphs.append(plain)
     return "\n".join(paragraphs)
+
+
+def _parse_gazette(root: ET.Element) -> list[ArticleRecord]:
+    meta = root.find("metadatos")
+    texto = root.find("texto")
+    if meta is None or texto is None:
+        raise ValueError("BOE gazette is missing metadatos or texto")
+    instrument_id = _child_text(meta, "identificador")
+    if not instrument_id:
+        raise ValueError("BOE gazette has no identificador")
+    eli = _child_text(meta, "url_eli") or None
+    official_url = eli or f"https://www.boe.es/diario_boe/txt.php?id={instrument_id}"
+    valid_from = _boe_date(_child_text(meta, "fecha_vigencia")) or _boe_date(
+        _child_text(meta, "fecha_publicacion")
+    )
+    records: list[ArticleRecord] = []
+    heading = ""
+    article_id = ""
+    paragraphs: list[str] = []
+    for paragraph in texto.findall("p"):
+        plain = normalize_text("".join(paragraph.itertext()))
+        if paragraph.attrib.get("class") != "articulo":
+            if article_id and plain:
+                paragraphs.append(plain)
+            continue
+        if article_id and paragraphs:
+            records.append(_gazette_row(
+                instrument_id=instrument_id,
+                eli=eli,
+                official_url=official_url,
+                valid_from=valid_from,
+                article_id=article_id,
+                label=heading,
+                paragraphs=paragraphs,
+            ))
+        heading = plain
+        article_id = _gazette_article_id(plain)
+        paragraphs = [plain] if plain else []
+    if article_id and paragraphs:
+        records.append(_gazette_row(
+            instrument_id=instrument_id,
+            eli=eli,
+            official_url=official_url,
+            valid_from=valid_from,
+            article_id=article_id,
+            label=heading,
+            paragraphs=paragraphs,
+        ))
+    if not records:
+        raise ValueError("BOE gazette has no articles")
+    return records
+
+
+def _gazette_row(
+    *,
+    instrument_id: str,
+    eli: str | None,
+    official_url: str,
+    valid_from: date | None,
+    article_id: str,
+    label: str,
+    paragraphs: list[str],
+) -> ArticleRecord:
+    return ArticleRecord(
+        source="boe",
+        instrument_id=instrument_id,
+        eli=eli,
+        version_id=instrument_id,
+        article_id=article_id,
+        article_label=label or article_id,
+        valid_from=valid_from,
+        valid_to=None,
+        superseded=False,
+        text="\n".join(paragraphs),
+        official_url=official_url,
+    )
+
+
+def _gazette_article_id(heading: str) -> str:
+    folded = _fold(heading)
+    article = _ARTICLE.match(folded)
+    if article:
+        return f"a{_number(article.group(1))}"
+    disposition = _DISPOSITION.match(folded)
+    if disposition:
+        prefix = _DISPOSITION_PREFIX[disposition.group(1)]
+        return f"{prefix}-{_number(disposition.group(2))}"
+    slug = re.sub(r"[^a-z0-9]+", "-", folded).strip("-")[:40]
+    return slug or "precepto"
+
+
+def _number(token: str) -> str:
+    if token.isdigit():
+        return str(int(token))
+    return _ORDINAL.get(token, token)
+
+
+def _fold(value: str) -> str:
+    decomposed = unicodedata.normalize("NFD", value.lower())
+    return "".join(character for character in decomposed if unicodedata.category(character) != "Mn")
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
 
 
 def _child_text(parent: ET.Element, tag: str) -> str:

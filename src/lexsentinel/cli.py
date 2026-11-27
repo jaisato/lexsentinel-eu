@@ -10,7 +10,7 @@ from datetime import date
 from pathlib import Path
 
 from lexsentinel.domain import ArticleRecord
-from lexsentinel.parse_boe import parse_boe
+from lexsentinel.parse_boe import parse_boe_document
 from lexsentinel.parse_eurlex import parse_eurlex
 
 
@@ -64,7 +64,7 @@ def cli(argv: list[str] | None = None) -> None:
 
 def _records(source: str, payload: str, *, celex: str | None, eli: str | None) -> list[ArticleRecord]:
     if source == "boe":
-        return parse_boe(payload)
+        return parse_boe_document(payload)
     return parse_eurlex(payload, celex=celex, eli=eli)
 
 

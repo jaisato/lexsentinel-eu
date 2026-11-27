@@ -3,7 +3,7 @@
 from datetime import date
 from pathlib import Path
 
-from lexsentinel.parse_boe import parse_boe
+from lexsentinel.parse_boe import parse_boe, parse_boe_document
 from lexsentinel.parse_eurlex import parse_eurlex
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -37,6 +37,22 @@ def test_boe_keeps_both_wordings_of_article_2() -> None:
     assert "Ministerio Fiscal" in amended.text
     assert original.content_hash != amended.content_hash
     assert parse_boe(payload)[0].content_hash == original.content_hash
+
+
+def test_gazette_rdl_is_one_published_wording_per_article() -> None:
+    payload = (FIXTURES / "boe_rdl_39_2026_gazette.xml").read_text(encoding="utf-8")
+    records = parse_boe_document(payload)
+    assert [row.article_id for row in records] == ["a1", "df-7"]
+    article = records[0]
+    assert article.instrument_id == "BOE-A-2026-24121"
+    assert article.version_id == "BOE-A-2026-24121"
+    assert article.valid_from == date(2026, 11, 19)
+    assert article.valid_to is None
+    assert article.eli == "https://www.boe.es/eli/es/rdl/2026/11/17/39"
+    assert "Estatuto de los Trabajadores" in article.text
+    assert "902/2020" in article.text
+    assert "Preámbulo" not in article.text
+    assert records[1].article_label.startswith("Disposición final")
 
 
 def test_eurlex_xhtml_article_is_one_current_wording() -> None:
