@@ -4,7 +4,7 @@ Plataforma agéntica de inteligencia regulatoria sobre el BOE y EUR-Lex. Respond
 
 Esto es información documental reutilizada de fuentes oficiales. No es un dictamen jurídico.
 
-Estado: fase 5 en local. La consulta muestra el articulado vigente, el enlace oficial, la latencia y el coste. La cola aprueba o rechaza. No hay URL pública: esta máquina no tiene credenciales de Vercel ni de Neon, y sin esa URL el corte público de la fase 4 sigue abierto. No hay vídeo de 90 s.
+Estado: la web pública es [https://lexsentinel-eu.vercel.app](https://lexsentinel-eu.vercel.app) y la API es [https://lexsentinel-eu.fly.dev](https://lexsentinel-eu.fly.dev). Postgres está en Neon, región Fráncfort. El tope diario por proceso es 200 preguntas y 200.000 tokens. No hay vídeo de 90 s.
 
 ## Problema
 
@@ -90,7 +90,7 @@ La legislación consolidada del BOE se reutiliza con atribución a la Agencia Es
 
 ## Qué queda fuera de este corte
 
-Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas del corpus de fixtures), la evaluación con juez, una URL pública y un vídeo de 90 s.
+Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas del corpus de fixtures), la evaluación con juez y un vídeo de 90 s.
 
 ## Métricas medidas en local
 
