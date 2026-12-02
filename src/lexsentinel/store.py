@@ -102,7 +102,7 @@ _LEXICAL = """
 """
 _AND_MATCH = "plainto_tsquery('spanish', %(query)s)"
 _OR_MATCH = """(
-    SELECT to_tsquery('spanish', string_agg(lexeme, ' | '))
+    SELECT string_agg(quote_literal(lexeme), ' | ')::tsquery
     FROM unnest(to_tsvector('spanish', %(query)s)) AS q(lexeme, positions, weights)
 )"""
 
