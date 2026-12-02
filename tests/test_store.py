@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from lexsentinel.domain import ArticleRecord
 from lexsentinel.parse_boe import parse_boe
 from lexsentinel.parse_eurlex import parse_eurlex
 from lexsentinel.store import _load, connect, count_articles, ensure_schema, rrf, search, upsert
@@ -107,3 +108,46 @@ def test_executable_golden_rows_hit_the_fixture_corpus(conn) -> None:
         if "expect_version_id" in row:
             assert hits[0].version_id == row["expect_version_id"]
     assert checked >= 3
+
+
+def test_a_long_question_falls_back_to_useful_words(conn) -> None:
+    upsert(conn, parse_boe((FIXTURES / "boe_lopdgdd_articulo_2.xml").read_text(encoding="utf-8")))
+    hits = search(
+        conn,
+        "¿La redacción vigente incluye al Ministerio Fiscal en esta consulta concreta?",
+        as_of=date(2026, 11, 20),
+    )
+    assert hits[0].article_id == "a2"
+    assert hits[0].version_id == "BOE-A-2021-8806"
+    assert search(conn, "xylophone quark", as_of=date(2026, 11, 20)) == []
+
+
+def test_or_fallback_keeps_stemmed_lexemes(conn) -> None:
+    def row(article_id: str, text: str) -> ArticleRecord:
+        return ArticleRecord(
+            source="eurlex",
+            instrument_id="32024R1689",
+            eli=None,
+            version_id="32024R1689",
+            article_id=article_id,
+            article_label=article_id,
+            valid_from=None,
+            valid_to=None,
+            superseded=False,
+            text=text,
+            official_url="https://example.test",
+        )
+
+    upsert(
+        conn,
+        [
+            row("art_real", "Se formulan consideraciones en clave europea."),
+            row("art_decoy", "Esta consulta concreta no trata ese tema."),
+        ],
+    )
+    hits = search(
+        conn,
+        "¿Qué consideraciones de carácter europeo aparecen en el preámbulo de esta consulta concreta?",
+        as_of=date(2026, 11, 20),
+    )
+    assert [hit.article_id for hit in hits if hit.article_id == "art_real"] == ["art_real"]

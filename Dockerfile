@@ -36,3 +36,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 USER 10001
 ENTRYPOINT ["lexsentinel"]
 CMD ["--help"]
+
+FROM prod AS api
+ENTRYPOINT ["uvicorn"]
+CMD ["lexsentinel.api:app", "--host", "0.0.0.0", "--port", "8000"]

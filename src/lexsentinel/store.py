@@ -92,20 +92,29 @@ def rrf(rankings: list[list[tuple[str, str, str, str]]], *, k: int = 60) -> list
     return sorted(scores, key=lambda key: scores[key], reverse=True)
 
 
+_LEXICAL = """
+    SELECT source, instrument_id, article_id, version_id
+    FROM article_version
+    WHERE {in_force}
+      AND to_tsvector('spanish', body) @@ {match}
+    ORDER BY ts_rank(to_tsvector('spanish', body), {match}) DESC
+    LIMIT %(limit)s
+"""
+_AND_MATCH = "plainto_tsquery('spanish', %(query)s)"
+_OR_MATCH = """(
+    SELECT string_agg(quote_literal(lexeme), ' | ')::tsquery
+    FROM unnest(to_tsvector('spanish', %(query)s)) AS q(lexeme, positions, weights)
+)"""
+
+
 def _rank_lexical(
     conn: Connection, query: str, *, as_of: date, limit: int
 ) -> list[tuple[str, str, str, str]]:
-    sql = f"""
-        SELECT source, instrument_id, article_id, version_id
-        FROM article_version
-        WHERE {_IN_FORCE}
-          AND to_tsvector('spanish', body) @@ plainto_tsquery('spanish', %(query)s)
-        ORDER BY ts_rank(
-            to_tsvector('spanish', body), plainto_tsquery('spanish', %(query)s)
-        ) DESC
-        LIMIT %(limit)s
-    """
-    return _keys(conn, sql, {"as_of": as_of, "query": query, "limit": limit})
+    params = {"as_of": as_of, "query": query, "limit": limit}
+    strict = _keys(conn, _LEXICAL.format(in_force=_IN_FORCE, match=_AND_MATCH), params)
+    if strict:
+        return strict
+    return _keys(conn, _LEXICAL.format(in_force=_IN_FORCE, match=_OR_MATCH), params)
 
 
 def _rank_vector(

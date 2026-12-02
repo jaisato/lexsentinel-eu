@@ -4,7 +4,7 @@ Plataforma agéntica de inteligencia regulatoria sobre el BOE y EUR-Lex. Respond
 
 Esto es información documental reutilizada de fuentes oficiales. No es un dictamen jurídico.
 
-Estado: fase 5 en local. La consulta muestra el articulado vigente, el enlace oficial, la latencia y el coste. La cola aprueba o rechaza. No hay URL pública: esta máquina no tiene credenciales de Vercel ni de Neon, y sin esa URL el corte público de la fase 4 sigue abierto. No hay vídeo de 90 s.
+Estado: la web pública es [https://lexsentinel-eu.vercel.app](https://lexsentinel-eu.vercel.app) y la API es [https://lexsentinel-eu.fly.dev](https://lexsentinel-eu.fly.dev). Postgres está en Neon, región Fráncfort. El tope diario por proceso es 200 preguntas y 200.000 tokens. No hay vídeo de 90 s.
 
 ## Problema
 
@@ -90,7 +90,7 @@ La legislación consolidada del BOE se reutiliza con atribución a la Agencia Es
 
 ## Qué queda fuera de este corte
 
-Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas del corpus de fixtures), la evaluación con juez, una URL pública y un vídeo de 90 s.
+Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas del corpus de fixtures), la evaluación con juez y un vídeo de 90 s.
 
 ## Métricas medidas en local
 
@@ -104,7 +104,7 @@ Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas
 | Ingesta viva de `BOE-A-2018-16673` y `32024R1689`, repetida | 272 redacciones, segundo pase con 0 cambios. 23 de noviembre de 2026 |
 | Trampa «Ministerio Fiscal» a 2026-11-20 en esa corrida | el agente cita `a2` / `BOE-A-2021-8806`. A 2019-01-01 ese artículo no sale |
 | CRA, NIS2 y RDL 39/2026, ingesta repetida el 24 de noviembre de 2026 | 71, 46 y 15 redacciones. Segundo pase con 0 cambios. La consolidada del RDL sigue en 404; entra el diario |
-| Esas 27 preguntas, con la búsqueda actual | 0 de 27. La consulta exige todas las palabras y la pregunta completa no está en un solo artículo |
+| Esas 27 preguntas, pregunta completa, 2 de diciembre de 2026 | 12 de 27 en primer puesto. Si la frase entera no casa, se reintenta con las palabras útiles |
 | Faithfulness, precisión contextual, kappa | sin cifra. Ingerir el texto no sustituye a un juez ni a 30 anotaciones. `eval-full` no publica nota |
 
 El reranker por solapamiento de términos no supera al baseline de la fase 1 en ese conjunto, así que la búsqueda no lo aplica.
