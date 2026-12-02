@@ -107,3 +107,15 @@ def test_executable_golden_rows_hit_the_fixture_corpus(conn) -> None:
         if "expect_version_id" in row:
             assert hits[0].version_id == row["expect_version_id"]
     assert checked >= 3
+
+
+def test_a_long_question_falls_back_to_useful_words(conn) -> None:
+    upsert(conn, parse_boe((FIXTURES / "boe_lopdgdd_articulo_2.xml").read_text(encoding="utf-8")))
+    hits = search(
+        conn,
+        "¿La redacción vigente incluye al Ministerio Fiscal en esta consulta concreta?",
+        as_of=date(2026, 11, 20),
+    )
+    assert hits[0].article_id == "a2"
+    assert hits[0].version_id == "BOE-A-2021-8806"
+    assert search(conn, "xylophone quark", as_of=date(2026, 11, 20)) == []
