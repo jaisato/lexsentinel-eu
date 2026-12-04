@@ -10,4 +10,4 @@ El plan cuenta las búsquedas antes de ejecutarlas. Más de cinco es `trajectory
 
 ## Cómo se calibró el juez frente a 30 anotaciones
 
-No se calibró. No hay un conjunto de 30 anotaciones humanas ni una corrida de DeepEval. Faithfulness, precisión contextual y la kappa no tienen cifra. El workflow `eval-full` lo dice y no publica un número. Lo que sí está medido es la exactitud de cita determinista sobre las preguntas ejecutables del golden set, la trayectoria y el bloqueo del lote de inyecciones.
+El 4 de diciembre de 2026 se comparó `gemini-3.5-flash` con 29 anotaciones humanas. Coincidieron en 15. La kappa de Cohen fue −0,0518, por debajo de 0,75. q27 no tenía etiqueta. Faithfulness y precisión contextual siguen sin cifra: el sistema devuelve el artículo, no una respuesta generada, y DeepEval no está instalado. `eval-full` no publica un número. Lo que sí está medido es la exactitud de cita determinista sobre las preguntas ejecutables del golden set, la trayectoria y el bloqueo del lote de inyecciones.

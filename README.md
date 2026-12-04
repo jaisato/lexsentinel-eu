@@ -105,6 +105,7 @@ Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas
 | Trampa «Ministerio Fiscal» a 2026-11-20 en esa corrida | el agente cita `a2` / `BOE-A-2021-8806`. A 2019-01-01 ese artículo no sale |
 | CRA, NIS2 y RDL 39/2026, ingesta repetida el 24 de noviembre de 2026 | 71, 46 y 15 redacciones. Segundo pase con 0 cambios. La consolidada del RDL sigue en 404; entra el diario |
 | Esas 27 preguntas, pregunta completa, 2 de diciembre de 2026 | 12 de 27 en primer puesto. Si la frase entera no casa, se reintenta con las palabras útiles |
-| Faithfulness, precisión contextual, kappa | sin cifra. Ingerir el texto no sustituye a un juez ni a 30 anotaciones. `eval-full` no publica nota |
+| Kappa de Cohen, 4 de diciembre de 2026 | −0,0518 entre 29 anotaciones humanas y `gemini-3.5-flash`. q27 quedó sin etiqueta. No llega a 0,75 |
+| Faithfulness, precisión contextual | sin cifra. No hay respuesta generada que comparar con el artículo, y DeepEval no está instalado |
 
 El reranker por solapamiento de términos no supera al baseline de la fase 1 en ese conjunto, así que la búsqueda no lo aplica.

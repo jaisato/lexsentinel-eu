@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Do not publish an unmeasured judge score
         run: |
-          echo "Faithfulness, contextual precision and Cohen kappa are not measured."
-          echo "There is no set of 30 human annotations and DeepEval is not installed."
-          echo "No numeric judge score is emitted."
-          echo "::notice::Judge metrics remain unmeasured. This is not a passing score."
+          echo "The 2026-12-04 kappa is -0.0518 on 29 human labels. It is below 0.75."
+          echo "Faithfulness and contextual precision are not measured. DeepEval is not installed."
+          echo "This job emits no numeric judge score."
+          echo "::notice::Judge metrics are not a passing score."
