@@ -109,3 +109,7 @@ Ingesta periódica, el reranker en la búsqueda (no mejora la exactitud de citas
 | Faithfulness, precisión contextual | sin cifra. No hay respuesta generada que comparar con el artículo, y DeepEval no está instalado |
 
 El reranker por solapamiento de términos no supera al baseline de la fase 1 en ese conjunto, así que la búsqueda no lo aplica.
+
+## Licencia
+
+[MIT](LICENSE).
